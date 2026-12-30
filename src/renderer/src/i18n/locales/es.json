@@ -22771,6 +22771,7 @@
       },
       "composer": {
         "planMode": "Planificar",
+        "modePending": "Cambiando el modo de chat…",
         "imageUnavailable": "Vista previa no disponible",
         "agents": "Agentes",
         "recent": "Recientes",
@@ -22843,6 +22844,7 @@
         "sentNotConfirmed": "Enviado al agente — sin confirmar",
         "setWhenSessionStarts": "Solo se puede configurar al iniciar la sesión.",
         "availableAfterSessionStarts": "Disponible después de iniciar la sesión.",
+        "optionUpdateDelayed": "La actualización de la opción está tardando más de lo esperado",
         "optionUpdateFailed": "No se pudo actualizar la opción",
         "optionValue": {
           "none": "Ninguno",
@@ -22913,6 +22915,7 @@
         "sessionAttachmentsFailed": "No se pudo abrir el chat de {{agent}}. Pulsa Reintentar en el chat y vuelve a enviar el mensaje.",
         "sessionAttachmentsStarting": "El chat de {{agent}} aún se está abriendo. Vuelve a enviar el mensaje cuando se abra.",
         "moreControls": "Más controles de chat",
+        "enterPlanMode": "Cambiar al modo de planificación",
         "exitPlanMode": "Salir del modo de planificación",
         "permissionAppliesNextMessage": "{{saved}} se aplica a tu próximo mensaje; actualmente se usa {{active}}",
         "modelAndEffort": "Modelo y esfuerzo",

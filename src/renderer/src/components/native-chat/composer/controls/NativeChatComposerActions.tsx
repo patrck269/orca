@@ -15,7 +15,10 @@ import type {
   SessionOptionDescriptor,
   SessionOptionsSurface
 } from '../../../../../../shared/native-chat/input/native-chat-session-options'
-import { NativeChatComposerPlanChip, useNativeChatPlanMode } from './NativeChatComposerPlanChip'
+import {
+  NativeChatComposerPlanChip,
+  type NativeChatPlanModeControl
+} from './NativeChatComposerPlanChip'
 import {
   NativeChatComposerToolbar,
   type NativeChatComposerControl
@@ -74,6 +77,7 @@ export type NativeChatComposerActionsProps = {
   stepEffortRef?: NativeChatSessionOptionPickersProps['stepEffortRef']
   sessionOptionsSurface: SessionOptionsSurface | null
   sessionOptionsSnapshot: SessionOptionDescriptor[]
+  planMode?: NativeChatPlanModeControl
   sessionOptionsPickerRequest?: NativeChatOptionPickerRequest | null
   harnessSwitch?: NativeChatHarnessSwitchControl | null
   focusComposer?: () => void
@@ -116,6 +120,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   stepEffortRef,
   sessionOptionsSurface,
   sessionOptionsSnapshot,
+  planMode,
   sessionOptionsPickerRequest,
   harnessSwitch,
   onExitGoalMode,
@@ -131,11 +136,6 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
     editSession && sendDisabled && saveReasonId ? editSession.saveBlockedReason : undefined
   const room = useContext(NativeChatRoomContext)
   const roomReplies = room?.replies
-  const mode = useNativeChatPlanMode({
-    surface: sessionOptionsSurface,
-    snapshot: sessionOptionsSnapshot,
-    focusComposer
-  })
   // Like Enter, a typed draft sends while the agent works; Esc twice still stops.
   const stops = isWorking && (!hasDraft || escapeStopArmed)
   const handleCriticalAction = (event: React.MouseEvent<HTMLButtonElement>): void => {
@@ -273,14 +273,16 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
       content: permissions(focusComposer),
       overflow: permissions
     },
-    ...(mode
+    ...(planMode
       ? [
           {
             id: 'plan',
             priority: 4,
-            content: <NativeChatComposerPlanChip control={mode} />,
-            overflow: (close: () => void) => (
-              <NativeChatComposerPlanChip control={mode} onExit={close} />
+            content: (
+              <NativeChatComposerPlanChip control={planMode} focusComposer={focusComposer} />
+            ),
+            overflow: (close: (returnToComposer: boolean) => void) => (
+              <NativeChatComposerPlanChip control={planMode} onOverflowToggle={close} />
             )
           }
         ]
@@ -402,7 +404,20 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
     />
   )
   if (!saveReason) {
-    return toolbar
+    return (
+      <>
+        <p
+          role="status"
+          aria-live="polite"
+          className="w-full text-right text-xs text-muted-foreground empty:sr-only"
+        >
+          {planMode?.sendHeld
+            ? t('components.native-chat.composer.modePending', 'Switching chat mode…')
+            : null}
+        </p>
+        {toolbar}
+      </>
+    )
   }
   // Its own line above the toolbar, ending at Save, so narrow columns never push Cancel aside.
   return (

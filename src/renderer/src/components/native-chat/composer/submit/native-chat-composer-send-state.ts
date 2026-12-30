@@ -39,6 +39,7 @@ export function nativeChatComposerSendState(
     imageAttachments: readonly NativeChatComposerImageAttachment[]
     pastedTextSaving: boolean
     preparingDrop?: boolean
+    modePending?: boolean
     disabled: boolean
     structuredTransport:
       | Pick<
@@ -78,6 +79,7 @@ export function nativeChatComposerSendState(
   const sendPending = sideChatHold && input.sideChatSent === true
   const localHold =
     input.preparingDrop === true ||
+    input.modePending === true ||
     input.pastedTextSaving ||
     input.disabled ||
     imageBlock.holdsSend ||
@@ -130,6 +132,9 @@ export function nativeChatComposerSendState(
         ? translateText('components.native-chat.fork.pending', 'Forking this chat…')
         : null) ??
       imageBlock.reason ??
+      (input.modePending
+        ? translateText('components.native-chat.composer.modePending', 'Switching chat mode…')
+        : null) ??
       (input.preparingDrop
         ? translateText('components.native-chat.composer.preparingDrop', 'Preparing dropped files…')
         : null) ??

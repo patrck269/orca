@@ -24755,6 +24755,7 @@
       },
       "composer": {
         "planMode": "Планирование",
+        "modePending": "Переключение режима чата…",
         "send": "Отправить",
         "sendShortcutHint": "{{shortcut}}, чтобы отправить",
         "alternateSteerHint": "{{shortcut}}, чтобы направить",
@@ -24841,6 +24842,7 @@
         "sentNotConfirmed": "Отправлено агенту — получение не подтверждено",
         "setWhenSessionStarts": "Задаётся при запуске сессии.",
         "availableAfterSessionStarts": "Доступно после запуска сессии.",
+        "optionUpdateDelayed": "Изменение параметра занимает больше времени, чем ожидалось",
         "optionUpdateFailed": "Не удалось изменить параметр",
         "optionValue": {
           "none": "Нет",
@@ -24897,6 +24899,7 @@
         "imageUnavailable": "Предпросмотр недоступен",
         "agents": "Агенты",
         "recent": "Недавние",
+        "enterPlanMode": "Перейти в режим планирования",
         "exitPlanMode": "Выйти из режима планирования",
         "moreControls": "Другие элементы управления чатом",
         "permissionAppliesNextMessage": "{{saved}} применяется со следующего сообщения; сейчас используется: {{active}}",

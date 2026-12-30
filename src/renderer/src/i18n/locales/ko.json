@@ -22540,6 +22540,7 @@
       },
       "composer": {
         "planMode": "계획",
+        "modePending": "채팅 모드 전환 중…",
         "send": "보내기",
         "sendShortcutHint": "{{shortcut}}(으)로 보내기",
         "alternateSteerHint": "{{shortcut}}(으)로 지금 보내기",
@@ -22603,6 +22604,7 @@
         "sentNotConfirmed": "에이전트에 전송됨 — 확인되지 않음",
         "setWhenSessionStarts": "세션을 시작할 때 설정하세요.",
         "availableAfterSessionStarts": "세션이 시작된 후 사용할 수 있습니다.",
+        "optionUpdateDelayed": "옵션 업데이트가 예상보다 오래 걸리고 있습니다",
         "optionUpdateFailed": "옵션을 업데이트하지 못했습니다",
         "optionValue": {
           "none": "없음",
@@ -22678,6 +22680,7 @@
         "sessionAttachmentsStarting": "{{agent}} 채팅을 여는 중입니다. 열린 후 다시 보내세요.",
         "sessionAttachmentsFailed": "{{agent}} 채팅을 열 수 없습니다. 채팅에서 다시 시도를 선택한 후 다시 보내세요.",
         "moreControls": "더 많은 채팅 제어",
+        "enterPlanMode": "계획 모드로 전환",
         "exitPlanMode": "계획 모드 종료",
         "permissionAppliesNextMessage": "{{saved}}은(는) 다음 메시지부터 적용됩니다. 현재 {{active}} 사용 중",
         "modelAndEffort": "모델 및 추론 수준",

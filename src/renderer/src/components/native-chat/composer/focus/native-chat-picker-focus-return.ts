@@ -1,6 +1,12 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useNativeChatShownChat } from '../../pane/ownership/use-native-chat-shown-chat'
 
+export function composerEditorHasFocus(control: HTMLElement): boolean {
+  return !!control
+    .closest('[data-composer-field]')
+    ?.querySelector('[data-native-chat-prompt-editor]:focus')
+}
+
 /** After a pick, focus the composer unless an outside click already moved focus elsewhere. */
 export function useNativeChatPickerFocusReturn(
   focusComposer: (() => void) | undefined,

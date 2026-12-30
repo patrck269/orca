@@ -1,5 +1,6 @@
 import { withLiveCatalogListing } from '../../native-chat/agent-model-catalog/agent-model-catalog-entry'
 import type { AcpStructuredOptions } from './acp-structured-options'
+import { offersAcpInteractionModes } from './acp-session-option-write'
 import { acpSessionAcceptsImages } from '../protocol/acp-image-capability'
 
 export async function readAcpLiveOptions(
@@ -21,6 +22,9 @@ export async function readAcpLiveOptions(
     ...(answering &&
     answering.model === (session.options.settledSelection?.model ?? options.current.model)
       ? { answeringFor: answering.input }
+      : {}),
+    ...(session.options.dialect.interactionModes && !offersAcpInteractionModes(session.options)
+      ? { interactionModesUnlisted: true as const }
       : {}),
     current: {
       ...options.current,

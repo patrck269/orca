@@ -1,4 +1,9 @@
-import { acpEffortOption, acpSelectByCategory, acpWithCurrentMode } from './acp-select-choices'
+import {
+  acpEffortOption,
+  acpReportedInteractionMode,
+  acpSelectByCategory,
+  acpWithCurrentMode
+} from './acp-select-choices'
 import * as menu from './acp-model-menu'
 import { AcpSessionModelListing } from './acp-session-model-listing'
 export type { AcpOptionWrite } from './acp-model-menu'
@@ -7,6 +12,7 @@ import { acpSessionSlashCommand, isAcpWithheldCommand } from './acp-session-slas
 import type { AgentSessionSlashCommand } from '../../../shared/agent-session/agent-session-wire'
 
 import type { AgentSessionOptionsResult } from '../../../shared/agent-session/options/protocol/agent-session-options-result'
+import type { AgentSessionInteractionMode } from '../../../shared/agent-session/options/permissions/agent-session-interaction-mode'
 import type { AcpDialect } from '../acp-dialects/acp-dialect'
 import {
   unpickedSessionConfiguredChoice,
@@ -199,6 +205,12 @@ export class AcpStructuredOptions {
     }
     this.configOptions = acpWithCurrentMode(this.configOptions, modeId) ?? this.configOptions
   }
+
+  /** Undefined for `useSetMode` agents, which report a mode only once a prompt runs in it. */
+  reportedInteractionMode = (): AgentSessionInteractionMode | undefined =>
+    this.modes
+      ? undefined
+      : acpReportedInteractionMode(this.dialect.interactionModes, this.select('mode'))
 
   notePick(key: string): void {
     this.picked.add(key)

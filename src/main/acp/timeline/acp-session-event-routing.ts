@@ -1,6 +1,7 @@
 import type { AcpSessionEvent } from '../protocol/acp-session-events'
 import type { StructuredAgentSessionOptionsReportedEvent } from '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
 import type { SessionUpdate } from '../generated/acp-protocol.generated'
+import type { AgentSessionInteractionMode } from '#shared/agent-session/options/permissions/agent-session-interaction-mode'
 import { absorbsAcpModelCommandOutput } from '../turns/acp-model-command'
 import { noteAcpDeferredPermissionActivity } from '../options/acp-deferred-permission-mode'
 import type { AcpStructuredSession } from '../session/acp-structured-session-contract'
@@ -25,11 +26,13 @@ function emitOptionsReported(
       ? 'inject'
       : 'queue'
     : undefined,
-  commandSelection?: StructuredAgentSessionOptionsReportedEvent['commandSelection']
+  commandSelection?: StructuredAgentSessionOptionsReportedEvent['commandSelection'],
+  modeSwitch?: StructuredAgentSessionOptionsReportedEvent['modeSwitch']
 ): void {
   onEvent?.({
     type: 'options-reported',
     ...(commandSelection ? { commandSelection } : {}),
+    ...(modeSwitch ? { modeSwitch } : {}),
     sessionId: session.sessionId,
     fence: session.fence,
     acquisitionGeneration: session.acquisitionGeneration,
@@ -48,7 +51,8 @@ export function reportAcpReadySessionUpdate(
   update: SessionUpdate,
   onEvent: AcpStructuredSessionAdapterDeps['onEvent'],
   steeringChanged: boolean,
-  live: boolean
+  live: boolean,
+  modeBefore?: AgentSessionInteractionMode
 ): void {
   const send = live ? session.turns.activePrompt : undefined
   if (update.sessionUpdate === 'usage_update' || reportsAcpOptions(update)) {
@@ -75,7 +79,10 @@ export function reportAcpReadySessionUpdate(
     if (live && session.spec.agent === 'omp' && update.sessionUpdate === 'config_option_update') {
       observeOmpAnswer(session, !!change)
     }
-    emitOptionsReported(session, onEvent, undefined, change)
+    const mode = live ? session.options.reportedInteractionMode() : undefined
+    const modeSwitch =
+      mode && modeBefore && mode !== modeBefore ? { from: modeBefore, to: mode } : undefined
+    emitOptionsReported(session, onEvent, undefined, change, modeSwitch)
   }
 }
 

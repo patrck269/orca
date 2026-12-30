@@ -120,6 +120,7 @@ export async function acquireAcpStructuredSession(input: {
       relayed?.turns.observeSessionUpdate(update)
       let steeringChanged = false
       let live = false
+      const modeBefore = options.reportedInteractionMode()
       if (slot.lane) {
         if (slot.reattaching) {
           slot.history?.keep('session/update', update)
@@ -168,7 +169,8 @@ export async function acquireAcpStructuredSession(input: {
           event.notification.update,
           deps.onEvent,
           steeringChanged,
-          live
+          live,
+          modeBefore
         )
       }
     })

@@ -1,12 +1,21 @@
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 import type { AcpDialect } from '../acp-dialects/acp-dialect'
+import type { SessionConfigOption } from '../generated/acp-protocol.generated'
 import { CURSOR_LAUNCH_SPEC } from '../../cursor/cursor-acp-launch-spec'
-import { createQueuedMessageTestRig } from '../../native-chat/agent-session-wire/host/testing/structured-agent-session-queued-message-rig.test-fixture'
+import {
+  createQueuedMessageTestRig,
+  QUEUED_RIG_CALLER
+} from '../../native-chat/agent-session-wire/host/testing/structured-agent-session-queued-message-rig.test-fixture'
 import { eventually } from '../../native-chat/agent-session-wire/host/testing/structured-agent-session-queued-message-rig-provider.test-fixture'
 import type { StructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-host'
-import { HOST_TEST_SESSION } from '../../native-chat/agent-session-wire/host/testing/structured-agent-session-host-test-data.test-fixture'
+import {
+  HOST_TEST_SESSION,
+  hostTestOperationId
+} from '../../native-chat/agent-session-wire/host/testing/structured-agent-session-host-test-data.test-fixture'
+import { IN_PROCESS_OPTIONS_READER } from '../../native-chat/agent-session-wire/options/structured-agent-session-resting-options'
 import { StructuredAgentSessionAdapterRouter } from '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter-router'
 import { StructuredAgentRegistry } from '../../native-chat/agent-session-wire/providers/structured-agent-registry'
 import type { AgentMessageSource } from '../../../shared/agent-session/journal/agent-session-message-source'
@@ -43,6 +52,7 @@ async function openChat(
     dialect?: AcpDialect
     stopGraceMs?: number
     onClose?: (child: FakeAcpChild) => Promise<boolean>
+    configOptions?: SessionConfigOption[]
   } = {}
 ) {
   const spec = {
@@ -64,7 +74,8 @@ async function openChat(
       })
     )
     const models = { currentModelId: 'm', availableModels: [{ modelId: 'm', name: 'M' }] }
-    next.on('session/new', (r) => next.reply(r, { sessionId: SESSION, models }))
+    const { configOptions } = options
+    next.on('session/new', (r) => next.reply(r, { sessionId: SESSION, models, configOptions }))
     next.on('session/resume', (r) => next.reply(r, { sessionId: SESSION, models }))
     agentsList.push(next)
     return next
@@ -280,4 +291,74 @@ describe('ACP orchestration mail steering', () => {
       expect(chat.methods()).toEqual([PROMPT, EXTENSION, PROMPT])
     }
   )
+})
+
+it('follows OMP out of Plan mode mid-turn, and back in for a message queued in Plan', async () => {
+  const modeSelect = (currentValue: string): SessionConfigOption[] => [
+    {
+      id: 'mode',
+      name: 'Mode',
+      category: 'mode',
+      type: 'select',
+      currentValue,
+      options: [
+        { value: 'default', name: 'Default' },
+        { value: 'plan', name: 'Plan' }
+      ]
+    }
+  ]
+  const { rig, agent, request, finish } = await openChat(STEERING, 'omp', {
+    configOptions: modeSelect('default')
+  })
+  const reportMode = (mode: string) => {
+    const report = (update: object) =>
+      agent.notify('session/update', { sessionId: SESSION, update })
+    report({ sessionUpdate: 'current_mode_update', currentModeId: mode })
+    report({ sessionUpdate: 'config_option_update', configOptions: modeSelect(mode) })
+  }
+  agent.on('session/set_config_option', (frame) => {
+    const { value } = z.object({ value: z.string() }).parse(frame.params)
+    reportMode(value)
+    agent.reply(frame, { configOptions: modeSelect(value) })
+  })
+  const shows = (mode: string) =>
+    vi.waitFor(async () => {
+      const { current } = await rig.host.mutations.readOptions(
+        HOST_TEST_SESSION,
+        IN_PROCESS_OPTIONS_READER
+      )
+      expect(current.interactionMode).toBe(mode)
+      expect(rig.store.getRecord(HOST_TEST_SESSION)?.options?.interactionMode).toBe(mode)
+    })
+  const exchanged = () =>
+    agent.frames.flatMap(({ method, params }) =>
+      method === 'session/set_config_option'
+        ? [z.object({ value: z.string() }).parse(params).value]
+        : method === PROMPT || method === EXTENSION
+          ? [method]
+          : []
+    )
+  await finish()
+
+  const pick = { key: 'interactionMode', value: 'plan' }
+  const envelope = rig.envelope(pick, 'agentSession.setOption', hostTestOperationId())
+  expect(
+    await rig.host.mutations.setOption(QUEUED_RIG_CALLER, { envelope, ...pick })
+  ).toMatchObject({ ok: true })
+  await rig.send('Plan the change.').result
+  const planning = await request(PROMPT, 1)
+  expect(exchanged()).toEqual([PROMPT, 'plan', PROMPT])
+  expect(await rig.send('Plan the next one.', 'queue-if-active').result).toMatchObject({ ok: true })
+
+  // The person approved the plan: OMP leaves Plan mode by itself and goes on in the same turn.
+  reportMode('default')
+  await shows('default')
+  await rig.send('Keep it small.').result
+  agent.reply(await request(EXTENSION), { outcome: 'injected', queue: 'steering' })
+  expect(exchanged().slice(3)).toEqual(['default', EXTENSION])
+
+  agent.reply(planning, { stopReason: 'end_turn' })
+  await request(PROMPT, 2)
+  expect(exchanged().slice(5)).toEqual(['plan', PROMPT])
+  await shows('plan')
 })

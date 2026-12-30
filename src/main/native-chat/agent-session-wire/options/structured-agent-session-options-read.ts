@@ -69,6 +69,7 @@ export async function readStructuredAgentSessionOptions(
       answeringFor: _answeringFor,
       catalogListing,
       effortFixed: _fixed,
+      interactionModesUnlisted: _unlisted,
       projectCurrent: _project,
       ...answer
     } = live
@@ -127,7 +128,8 @@ export async function readStructuredAgentSessionOptions(
       selected,
       restingOptions,
       displayDefault,
-      projectCurrent: live?.projectCurrent
+      projectCurrent: live?.projectCurrent,
+      interactionModesUnlisted: live?.interactionModesUnlisted
     })
   if (
     live?.answeringFor &&

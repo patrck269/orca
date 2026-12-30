@@ -19,6 +19,8 @@ export type StructuredAgentSessionLiveOptions = AgentSessionOptionsResult & {
   catalogListing?: AgentModelCatalogLiveListing
   /** The running CLI cannot change effort mid-chat, whatever its catalog lists. */
   effortFixed?: true
+  /** The running child lists no Build and Plan modes to switch between. */
+  interactionModesUnlisted?: true
 }
 
 export type StructuredAgentSessionRestingOptions = Pick<

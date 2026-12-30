@@ -39,6 +39,7 @@ import type {
   AgentSessionDispatchOutcome
 } from './structured-agent-session-dispatch-outcome'
 import type { AgentSessionExecutionOptions } from '../../../../shared/agent-session/options/protocol/agent-session-execution-options'
+import type { AgentSessionInteractionMode } from '../../../../shared/agent-session/options/permissions/agent-session-interaction-mode'
 import type { AgentSessionPromptResponse } from '../../../../shared/agent-session/requests/prompts/agent-session-question-answer'
 import type {
   StructuredAgentSessionStartupAttempt,
@@ -121,6 +122,8 @@ export type StructuredAgentSessionOptionsReportedEvent =
       previous: { model: string; effort?: string }
       next: { model?: string; effort?: string }
     }
+    /** The running agent changed mode: on an approved plan, or for a message queued in the other one. */
+    modeSwitch?: { from: AgentSessionInteractionMode; to: AgentSessionInteractionMode }
     sessionId: string
     fence: number
     acquisitionGeneration: string

@@ -321,6 +321,35 @@ function saveCommandSelection(
     })
 }
 
+/** The chat shows and sends the mode the agent changed to, unless a newer pick still waits to apply. */
+function saveReportedModeSwitch(
+  context: StructuredAgentSessionProviderStartedContext,
+  child: NonNullable<StructuredAgentSessionHostSession['child']>,
+  { sessionId, fence }: StructuredAgentSessionOptionsReportedEvent,
+  { from, to }: NonNullable<StructuredAgentSessionOptionsReportedEvent['modeSwitch']>
+): Promise<void> {
+  return context
+    .serialize(sessionId, async () => {
+      const { store } = context.deps
+      const saved = store.getRecord(sessionId)?.options?.interactionMode ?? 'default'
+      if (context.sessions.get(sessionId)?.child !== child || child.close || saved !== from) {
+        return
+      }
+      const pick = { key: 'interactionMode', value: to, models: undefined, now: context.now() }
+      await store.updateRecord(sessionId, {
+        kind: 'pick-option',
+        args: { sessionId, fence, ...pick }
+      })
+    })
+    .catch((error: unknown) => {
+      context.deps.logger.warn('saving the mode the agent changed to failed', {
+        scope: 'reported-mode-switch',
+        sessionId,
+        error
+      })
+    })
+}
+
 export async function settleStructuredAgentSessionOptionsReported(
   context: StructuredAgentSessionProviderStartedContext,
   event: StructuredAgentSessionOptionsReportedEvent
@@ -333,11 +362,15 @@ export async function settleStructuredAgentSessionOptionsReported(
     return
   }
   noteStructuredAgentSessionRuntimeOptions(child, event.reportedOptions, false, event.steering)
-  const change = event.commandSelection
-  const saving =
-    change && child.phase === 'ready' && readAgentSessionExecutionOptions(change.next)
-      ? saveCommandSelection(context, child, event, change)
-      : undefined
+  const { commandSelection: change, modeSwitch } = event
+  const saves = [
+    ...(change && child.phase === 'ready' && readAgentSessionExecutionOptions(change.next)
+      ? [saveCommandSelection(context, child, event, change)]
+      : []),
+    ...(modeSwitch && child.phase === 'ready'
+      ? [saveReportedModeSwitch(context, child, event, modeSwitch)]
+      : [])
+  ]
   if (child.phase === 'starting') {
     const readiness = context.runtimeState.startupAttempts.readiness(event.sessionId, {
       generation: event.acquisitionGeneration,
@@ -350,7 +383,7 @@ export async function settleStructuredAgentSessionOptionsReported(
   if (context.sessions.get(event.sessionId)?.child !== child) {
     return
   }
-  if (!saving) {
+  if (saves.length === 0) {
     context.publishStatus?.(event.sessionId)
   }
   // Queue reports in arrival order, before a slow command save can let a later frame pass.
@@ -363,8 +396,8 @@ export async function settleStructuredAgentSessionOptionsReported(
     event.fence,
     event.reportedOptions
   )
-  if (saving) {
-    await saving
+  if (saves.length > 0) {
+    await Promise.all(saves)
     if (context.sessions.get(event.sessionId)?.child === child) {
       context.publishStatus?.(event.sessionId)
     }

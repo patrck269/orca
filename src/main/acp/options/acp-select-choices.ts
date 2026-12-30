@@ -6,7 +6,10 @@ import {
   type SessionModelState
 } from '../generated/acp-protocol.generated'
 import type { AcpDialect } from '../acp-dialects/acp-dialect'
-import { isAgentSessionInteractionMode } from '../../../shared/agent-session/options/permissions/agent-session-interaction-mode'
+import {
+  type AgentSessionInteractionMode,
+  isAgentSessionInteractionMode
+} from '../../../shared/agent-session/options/permissions/agent-session-interaction-mode'
 
 type SelectOption = Extract<SessionConfigOption, { type: 'select' }>
 
@@ -131,4 +134,14 @@ export function acpInteractionModeValue(
     acpSelectChoices(modeOption).some((choice) => choice.value === native)
     ? native
     : null
+}
+
+/** Build or Plan as the agent's mode select reports it; undefined in a mode Orca has no name for. */
+export function acpReportedInteractionMode(
+  interactionModes: AcpDialect['interactionModes'],
+  modeOption: SelectOption | null
+): AgentSessionInteractionMode | undefined {
+  return (['default', 'plan'] as const).find(
+    (mode) => modeOption && modeOption.currentValue === interactionModes?.[mode]
+  )
 }

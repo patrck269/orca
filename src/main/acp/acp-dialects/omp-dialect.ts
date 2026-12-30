@@ -5,6 +5,7 @@ import type { AcpAgentError } from '../transport/acp-errors'
 import type { AcpCompactionReply, AcpDialect } from './acp-dialect'
 import { ACP_EXTENSION_SESSION_STEERING } from './acp-steering-dialect'
 import type { AcpModelCommandReply } from './acp-model-command-dialect'
+import { ompGoalNotification } from './omp-goal-updates'
 import { ompAsyncInputSchema, ompToolBackgroundState, ompToolIdleWork } from './omp-idle-work'
 import { readOmpContextReport } from './omp-context-report'
 import { ompFailureNotification, ompPromptFailure } from './omp-rate-limit'
@@ -172,6 +173,7 @@ export function reportsNoApiKey(error: AcpAgentError): boolean {
 }
 
 export const OMP_ACP_DIALECT: AcpDialect = {
+  interactionModes: { default: 'default', plan: 'plan' },
   // OMP 18.12.6+ advertises `_meta.steering.supported`; older supported versions stay queue-only.
   sessionSteering: { ...ACP_EXTENSION_SESSION_STEERING, live: true },
   // OMP resolves any thinking level against the selected model (model-controls.ts setThinkingLevel).
@@ -189,6 +191,8 @@ export const OMP_ACP_DIALECT: AcpDialect = {
   compactionReply,
   compactionReplyTokens,
   contextReport: { name: 'context', read: readOmpContextReport },
+  // Only `/goal` needs Orca to know it is the agent's built-in command, so a pick enters goal mode.
+  builtinCommands: () => (command) => command.name === 'goal',
   // Skills arrive as `skill:<name>` when `skills.enableSkillCommands` is enabled.
   skillDescription: ({ name, description }) =>
     name.startsWith('skill:') && name.length > 'skill:'.length ? (description ?? '') : null,
@@ -202,7 +206,8 @@ export const OMP_ACP_DIALECT: AcpDialect = {
     text: (value) => `/model ${value}`,
     reply: modelCommandReply
   },
-  notification: ompFailureNotification,
+  notification: (method, params, at) =>
+    ompFailureNotification(method, params, at) ?? ompGoalNotification(method, params),
   promptFailure: ompPromptFailure,
   authenticationRequired: reportsNoApiKey,
   // A timed-out cancel cleanup closes the session; later prompts get "Unsupported ACP session".

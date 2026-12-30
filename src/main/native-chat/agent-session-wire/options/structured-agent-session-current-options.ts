@@ -21,7 +21,8 @@ export function structuredAgentSessionCurrentOptions({
   selected,
   restingOptions,
   displayDefault,
-  projectCurrent
+  projectCurrent,
+  interactionModesUnlisted
 }: {
   agent: string
   restingRules: StructuredAgentDefinition['restingOptions'] | undefined
@@ -34,6 +35,7 @@ export function structuredAgentSessionCurrentOptions({
   restingOptions: StructuredAgentSessionRestingOptions
   displayDefault: string | undefined
   projectCurrent: StructuredAgentSessionLiveOptions['projectCurrent']
+  interactionModesUnlisted?: StructuredAgentSessionLiveOptions['interactionModesUnlisted']
 }) {
   const listed = restingRules?.listedSelection?.(stored, reported.models)
   const { effort: storedEffort, ...choices } = listed ?? stored
@@ -80,7 +82,9 @@ export function structuredAgentSessionCurrentOptions({
       selected.current.fastMode ??
       (model === reported.current.model ? reported.current.fastMode : undefined),
     // The saved tier as the shared speed rule runs it under the saved model.
-    ...(restingRules?.acceptsKey('interactionMode')
+    // A chat saved in Plan keeps the control, so the person can still leave it.
+    ...(restingRules?.acceptsKey('interactionMode') &&
+    (!interactionModesUnlisted || saved.interactionMode === 'plan')
       ? {
           interactionMode:
             saved.interactionMode === 'plan' ? ('plan' as const) : ('default' as const)

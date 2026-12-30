@@ -68,6 +68,13 @@ function sessionModeId(options: AcpStructuredOptions, value: string): string | u
   return id && options.modes?.availableModes.some((mode) => mode.id === id) ? id : undefined
 }
 
+/** Whether this session lists both Build and Plan; an agent can have Plan mode turned off. */
+export function offersAcpInteractionModes(options: AcpStructuredOptions): boolean {
+  return (['default', 'plan'] as const).every((mode) =>
+    options.modes ? sessionModeId(options, mode) : options.write('interactionMode', mode)
+  )
+}
+
 /** A withdrawn prompt can leave a mode pending. A plain prompt keeps the last reported mode. */
 export function withReportedAcpMode(
   options: AcpStructuredOptions,
@@ -174,12 +181,19 @@ export async function writeAcpSessionOption(
       const apply = (result: { configOptions?: SessionConfigOption[] | null }) => () => {
         assertValidWrittenConfig(options, bound.key, write.configId, result.configOptions)
         options.adoptConfigOptions(result.configOptions)
-        if (options.dialect.requiresModelWrite && bound.key === 'model') {
+        const confirms =
+          bound.key === 'interactionMode'
+            ? 'mode'
+            : options.dialect.requiresModelWrite && bound.key === 'model'
+              ? 'model'
+              : undefined
+        if (confirms) {
           const opt = result.configOptions?.find(
             (o) => o.type === 'select' && o.id === write.configId
           )
           if (opt?.currentValue !== write.value) {
-            const detail = `the chat's model could not be confirmed as ${write.value}. Pick another model and try again`
+            const picked = confirms === 'mode' ? bound.value : write.value
+            const detail = `the chat's ${confirms} could not be confirmed as ${picked}. Pick another ${confirms} and try again`
             throw withProviderDiagnostic(
               new AgentSessionOptionRejectedError(detail),
               providerDiagnostic(detail, 'person')

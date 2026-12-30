@@ -166,7 +166,7 @@ export class AcpStructuredSessionAdapter implements SessionAdapter {
       await input.beforeDispatch?.()
       input.signal?.throwIfAborted()
       const commit = fallback.admitting(() => {
-        msgOptions.assertAcpConfirmedModel(session, prepared.confirmedModel)
+        msgOptions.assertAcpConfirmedOptions(session, prepared)
         assertLiveInputTurn(liveTurnId, session.lane.openTurnId)
         const fresh = !session.turns.running
         const answering = session.options.answering
@@ -185,7 +185,7 @@ export class AcpStructuredSessionAdapter implements SessionAdapter {
             prompt,
             requestedAt: input.requestedAt ?? this.now(),
             steerCommand: acpSteerCommand(session, input.body),
-            ...msgOptions.acpTurnModelGuard(session, prepared.confirmedModel, input)
+            ...msgOptions.acpTurnGuard(session, prepared, input)
           },
           mail ? 'mail' : acpSteerMode(session, input.body)
         )

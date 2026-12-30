@@ -5,15 +5,24 @@ import {
   type SubmissionRejectionFact
 } from '../../../shared/agent-session/failures/agent-session-failure'
 import type { AgentSessionExecutionOptions } from '../../../shared/agent-session/options/protocol/agent-session-execution-options'
+import type { AgentSessionInteractionMode } from '../../../shared/agent-session/options/permissions/agent-session-interaction-mode'
 import { AgentSessionOptionRejectedError } from '../../native-chat/agent-session-wire/options/structured-agent-session-option-error'
 import { acpCommandName } from '#shared/agent-session/requests/acp-command-text'
 import type { AgentJournalMessageItem } from '#shared/agent-session/journal/agent-session-journal-types'
 import { acpCurrentModelAndEffort } from '../options/acp-model-menu'
+import { acpSelectByCategory } from '../options/acp-select-choices'
 import type { AcpTurnSend } from './acp-turn-dispatch-contract'
 import type { AcpStructuredSession } from '../session/acp-structured-session-contract'
 
 const MODEL_CHANGED_DETAIL =
   'the model changed before this could run. Try again to confirm the selected model'
+const INTERACTION_MODE_CHANGED_DETAIL =
+  'the interaction mode changed before this could run. Try again to confirm the selected mode'
+
+export type ConfirmedAcpOptions = {
+  confirmedModel?: string
+  confirmedInteractionMode?: AgentSessionInteractionMode
+}
 
 export function modelConfirmationRejected(detail: string): AgentSessionOptionRejectedError {
   return withProviderDiagnostic(
@@ -52,25 +61,61 @@ function unconfirmedModelRejection(
     : null
 }
 
-/** Verifies native model confirmation still holds right before dispatching a prompt. */
-export function assertAcpConfirmedModel(
+function unconfirmedInteractionModeRejection(
+  { options, turns }: Pick<AcpStructuredSession, 'options' | 'turns'>,
+  expected: AgentSessionInteractionMode | undefined
+): SubmissionRejectionFact | null {
+  // `modes` marks a session/set_mode agent, which reports the switch only once the prompt runs.
+  if (!expected || options.modes || turns?.steerCancel.is('recycling')) {
+    return null
+  }
+  const current = acpSelectByCategory(options.configOptions, 'mode')?.currentValue
+  const write = options.write('interactionMode', expected)
+  const holds =
+    write?.method === 'config'
+      ? current === write.value
+      : // An agent without modes always builds.
+        expected === 'default' &&
+        (current === undefined || current !== options.dialect.interactionModes?.plan)
+  return holds
+    ? null
+    : agentSessionFailureFact('providerRejected', {
+        detail: providerDiagnostic(INTERACTION_MODE_CHANGED_DETAIL, 'person')
+      })
+}
+
+/** Verifies the confirmed model and mode still hold right before dispatching a prompt. */
+export function assertAcpConfirmedOptions(
   session: Pick<AcpStructuredSession, 'spec' | 'options' | 'turns'>,
-  expectedModel: string | undefined
+  expected: ConfirmedAcpOptions
 ): void {
-  if (unconfirmedModelRejection(session, expectedModel)) {
+  if (unconfirmedModelRejection(session, expected.confirmedModel)) {
     throw modelConfirmationRejected(MODEL_CHANGED_DETAIL)
+  }
+  if (unconfirmedInteractionModeRejection(session, expected.confirmedInteractionMode)) {
+    throw modelConfirmationRejected(INTERACTION_MODE_CHANGED_DETAIL)
   }
 }
 
-/** Guard a queued steer at release, or follow a model picked by this prompt's own command. */
-export function acpTurnModelGuard(
+/** Guard a queued send at release, or follow a model picked by this prompt's own command. */
+export function acpTurnGuard(
+  session: Pick<AcpStructuredSession, 'spec' | 'options' | 'turns'>,
+  expected: ConfirmedAcpOptions,
+  input: { body: AgentJournalMessageItem; clientMessageId: string }
+): Pick<AcpTurnSend, 'rejectBeforeStart' | 'commandSelection' | 'promptSelection'> {
+  return {
+    rejectBeforeStart: () =>
+      unconfirmedModelRejection(session, expected.confirmedModel) ??
+      unconfirmedInteractionModeRejection(session, expected.confirmedInteractionMode),
+    ...ompTurnSelection(session, expected.confirmedModel, input)
+  }
+}
+
+function ompTurnSelection(
   session: Pick<AcpStructuredSession, 'spec' | 'options' | 'turns'>,
   expectedModel: string | undefined,
   input: { body: AgentJournalMessageItem; clientMessageId: string }
-): Pick<AcpTurnSend, 'rejectBeforeStart' | 'commandSelection' | 'promptSelection'> {
-  if (session.spec.dialect.requiresModelWrite) {
-    return { rejectBeforeStart: () => unconfirmedModelRejection(session, expectedModel) }
-  }
+): Pick<AcpTurnSend, 'commandSelection' | 'promptSelection'> {
   if (session.spec.agent === 'omp') {
     const name = acpCommandName(input.body)
     const command = name ? session.options.readCommands()?.find((c) => c.name === name) : undefined

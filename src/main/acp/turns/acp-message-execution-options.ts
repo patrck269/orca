@@ -20,11 +20,12 @@ import type { AcpStructuredSession } from '../session/acp-structured-session-con
 import type { AcpListedChatModel } from '../acp-dialects/acp-dialect'
 import { acpEffortOption } from '../options/acp-select-choices'
 import {
-  assertAcpConfirmedModel,
+  assertAcpConfirmedOptions,
   modelConfirmationRejected,
-  withRequiredAcpModel
+  withRequiredAcpModel,
+  type ConfirmedAcpOptions
 } from './acp-model-confirmation'
-export { acpTurnModelGuard, assertAcpConfirmedModel } from './acp-model-confirmation'
+export { acpTurnGuard, assertAcpConfirmedOptions } from './acp-model-confirmation'
 import {
   acpAuthenticationRequired,
   acpPromptErrorDetail,
@@ -95,7 +96,7 @@ export async function prepareAcpMessageOptions(
   staleModel?: AcpStaleModelRecycle,
   /** Nobody picked options for a chat app's message, so an effort the model lacks is left out. */
   leavesOutRefusedEffort = false
-): Promise<{ applied: boolean; confirmedModel?: string }> {
+): Promise<{ applied: boolean } & ConfirmedAcpOptions> {
   if (session.turns?.steerCancel.is('recycling')) {
     return { applied: true }
   }
@@ -236,8 +237,12 @@ export async function prepareAcpMessageOptions(
       session.options.adoptOwnWrite('model', variant.selected, variant.base)
     }
   }
-  assertAcpConfirmedModel(session, options.model)
-  return { applied: true, ...(options.model ? { confirmedModel: options.model } : {}) }
+  const confirmed: ConfirmedAcpOptions = {
+    ...(options.model ? { confirmedModel: options.model } : {}),
+    ...(options.interactionMode ? { confirmedInteractionMode: options.interactionMode } : {})
+  }
+  assertAcpConfirmedOptions(session, confirmed)
+  return { applied: true, ...confirmed }
 }
 
 function currentVariant(session: AcpStructuredSession, selected: string | undefined) {

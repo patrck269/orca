@@ -4,6 +4,10 @@ import { once } from 'node:events'
 import { homedir } from 'node:os'
 import { app, ipcMain, shell } from 'electron'
 import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
+import {
+  IS_SIDE_BY_SIDE_BUILD,
+  SIDE_BY_SIDE_APP_NAME
+} from '../../shared/app-lifecycle/side-by-side-build'
 import { spawnDetachedWithoutInheritance } from '@orca/process-host/isolated-detached-spawn'
 import {
   ORCA_UNINSTALL_STEPS,
@@ -143,6 +147,9 @@ export function registerOrcaUninstallHandlers(
 
   ipc.handle('orcaUninstall:getPlan', () =>
     serialize(async () => {
+      if (IS_SIDE_BY_SIDE_BUILD) {
+        throw new Error(`Quit ${SIDE_BY_SIDE_APP_NAME} and delete its folder to remove it.`)
+      }
       if (committed) {
         return { ...committed.plan, completed: true }
       }

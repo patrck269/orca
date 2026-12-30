@@ -15,6 +15,7 @@ import {
 } from './agent-view-binding-plan'
 import { refreshClaudeAgentView } from './agent-view-install'
 import { serializeClaudeAgentViewConfig } from './agent-view-config-lock'
+import { IS_SIDE_BY_SIDE_BUILD } from '#shared/app-lifecycle/side-by-side-build'
 
 async function readOptional(path: string): Promise<string | null> {
   try {
@@ -31,6 +32,10 @@ export async function reconcileClaudeAgentViewConfig(
   configPath: string,
   enabled: boolean
 ): Promise<void> {
+  if (IS_SIDE_BY_SIDE_BUILD) {
+    // Off removes the binding, and its marker does not say which Orca wrote it.
+    return
+  }
   await refreshClaudeAgentView(configPath)
   await serializeClaudeAgentViewConfig(configPath, async () => {
     const configDir = dirname(configPath)

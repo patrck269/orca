@@ -116,6 +116,7 @@ const {
   verifySkillsCliRuntime
 } = require('./scripts/runtime-verification/skills-cli/verify-skills-cli-runtime.cjs')
 const { assertNotDarkBuild } = require('./dark-build-switches.cjs')
+const { assertSideBySideOutput, sideBySideIdentity } = require('./side-by-side-build.cjs')
 const {
   applyWindowsInstallerArchiveFilter,
   getWindowsInstallerArtifactName,
@@ -190,15 +191,20 @@ const rootPackageVersion = JSON.parse(
   readFileSync(join(__dirname, '..', 'package.json'), 'utf8')
 ).version
 const isWindowsBuild = isWindowsElectronBuilderTarget()
-const extraMetadata = buildElectronBuilderExtraMetadata({
-  versionOverride: devChannelBuildVersion ?? localBuildVersion,
-  packageVersion: rootPackageVersion,
-  isWindowsBuild,
-  windowsSigningProvider: process.env.ORCA_WINDOWS_SIGNING_PROVIDER
-})
+const sideBySide = sideBySideIdentity()
+const extraMetadata = {
+  ...buildElectronBuilderExtraMetadata({
+    versionOverride: devChannelBuildVersion ?? localBuildVersion,
+    packageVersion: rootPackageVersion,
+    isWindowsBuild,
+    windowsSigningProvider: process.env.ORCA_WINDOWS_SIGNING_PROVIDER
+  }),
+  // Electron names the data folder after the packaged package.json's name.
+  ...(sideBySide ? { name: sideBySide.packageName } : {})
+}
 // Separate dev-channel repos: 24 hourly tags/day would evict stable/RC from the ten-entry release feed; isolate adhoc from hourly subscribers too.
 const devChannelRepo = isHourlyChannel ? 'orca-hourly' : isAdhocChannel ? 'orca-adhoc' : null
-const appId = 'com.stablyai.orca'
+const appId = sideBySide?.appId ?? 'com.stablyai.orca'
 // Freshness checks need immutable build identity, not skill bytes or runtime network access.
 const skillFreshnessResources = {
   from: 'resources/skills',
@@ -358,7 +364,7 @@ const ORCA_MAC_TEAM_ID = '6CX3WHS9HZ'
 /** @type {import('electron-builder').Configuration} */
 module.exports = {
   appId,
-  productName: 'Orca',
+  productName: sideBySide?.productName ?? 'Orca',
   protocols: [{ name: 'Orca', schemes: ['orca'] }],
   releaseInfo: createUpdateManifestReleaseInfo(),
   toolsets: { appimage: '1.0.3' },
@@ -540,6 +546,7 @@ module.exports = {
   ) => {
     // The template is the server every SSH host gets, so a dark test template must never ship.
     assertNotDarkBuild([join(__dirname, '..', 'out', 'main'), mobileWebBundleDir, orcadTemplateDir])
+    assertSideBySideOutput(join(__dirname, '..', 'out', 'main'))
     assertPackagedNativeVariantsInstalled(context.electronPlatformName, context.arch)
     assertBundledRipgrepInstalled()
     assertBundledBunAotRuntimeReady(
@@ -954,7 +961,9 @@ module.exports = {
     })
   },
   win: {
-    executableName: 'Orca',
+    executableName: sideBySide?.productName ?? 'Orca',
+    // Never an installer: Orca's NSIS hooks end every Orca terminal of this Windows user.
+    ...(sideBySide ? { target: 'dir' } : {}),
     // SignPath signs Windows installers after packaging, so set release publisherName explicitly.
     // Unsigned dev channels omit it or updater signature checks reject dev updates and return to stable.
     // Sign hook signs nothing: it relays transient NSIS uninstaller files to CI SignPath; unset relay env leaves local/dev builds inert.
@@ -1245,14 +1254,16 @@ module.exports = {
   // Dual-arch builds need target node-pty rebuilds or Intel Macs get arm64 binaries and posix_spawnp failure.
   // beforeBuild performs targeted rebuild then returns false to skip optional cpu-features.
   npmRebuild: true,
-  publish: {
-    provider: 'github',
-    owner: 'stablyai',
-    repo: devChannelRepo ?? 'orca',
-    // Keep main-repo releases draft until release-cut verifies all assets; early --publish always would expose missing Windows installers.
-    releaseType: devChannelRepo ? 'prerelease' : 'draft',
-    ...getWindowsUpdateChannelPublishOptions()
-  }
+  publish: sideBySide
+    ? null
+    : {
+        provider: 'github',
+        owner: 'stablyai',
+        repo: devChannelRepo ?? 'orca',
+        // Keep main-repo releases draft until release-cut verifies all assets; early --publish always would expose missing Windows installers.
+        releaseType: devChannelRepo ? 'prerelease' : 'draft',
+        ...getWindowsUpdateChannelPublishOptions()
+      }
 }
 
 // Stamp the effective channel version where node-mode CLI code can read it.

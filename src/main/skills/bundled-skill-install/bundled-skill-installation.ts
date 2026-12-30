@@ -2,6 +2,10 @@ import type {
   BundledSkillInstallResult,
   BundledSkillPlan
 } from '#shared/skills/bundled/bundled-skill-plan'
+import {
+  IS_SIDE_BY_SIDE_BUILD,
+  SIDE_BY_SIDE_APP_NAME
+} from '#shared/app-lifecycle/side-by-side-build'
 import { BUNDLED_SKILL_SOURCES } from './bundled-skill-sources'
 import {
   autoUpdateBundledSkills,
@@ -40,6 +44,11 @@ export async function installBundledSkills(
   input: BundledSkillServiceInput,
   planDigest: string
 ): Promise<BundledSkillInstallResult> {
+  if (IS_SIDE_BY_SIDE_BUILD) {
+    throw new Error(
+      `${SIDE_BY_SIDE_APP_NAME} leaves the shared agent skills to the installed Orca. Install them there.`
+    )
+  }
   return executeBundledSkillPlan(withDefaults(input), planDigest)
 }
 
@@ -47,6 +56,9 @@ export async function installBundledSkills(
 export async function autoUpdateInstalledBundledSkills(
   input: BundledSkillServiceInput & { names: readonly string[]; recordOnly?: boolean }
 ): Promise<BundledSkillInstallResult> {
+  if (IS_SIDE_BY_SIDE_BUILD) {
+    return { scope: input.destination.scope, skills: [] }
+  }
   return autoUpdateBundledSkills({
     destination: input.destination,
     agents: input.agents,

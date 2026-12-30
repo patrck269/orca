@@ -14,6 +14,8 @@ import { isWindowsAppendOnlySeedDir } from '../../shared/shell/command-resolutio
 import { applyWindowsAppPath } from '../pty/environment/windows-app-path'
 import { getMainE2EConfig } from './testing/e2e-config'
 import { isDesktopCoreOwnerBackend } from '../../shared/backend/desktop-core-owner-switch'
+import { IS_SIDE_BY_SIDE_BUILD } from '../../shared/app-lifecycle/side-by-side-build'
+import { WSL_HOSTS_INTERNAL_GATE_ENV } from '../../shared/remote-runtime/wsl-hosts/wsl-host-internal-gate'
 import { disabledChromiumFeatures } from './chromium-policy/disabled-chromium-features'
 import { readHttp1CompatibilityMarker } from './network-compatibility/http1-compatibility-marker'
 import { checkServeUserDataPath } from './serve-launch/serve-user-data-path-guard'
@@ -263,6 +265,10 @@ export function configureOrcaUserDataPathEnv(): void {
   }
   // Canonicalize stale inherited profile overrides before CLI modules derive runtime-home paths.
   process.env.ORCA_USER_DATA_PATH = userDataPath
+  if (IS_SIDE_BY_SIDE_BUILD) {
+    // Both apps would run and replace the same Orca server in a distro's ~/.orca.
+    process.env[WSL_HOSTS_INTERNAL_GATE_ENV] = '0'
+  }
   // An Orca launched from another Orca terminal must own its CLI children.
   stampRuntimeSourceEnv(process.env, null)
 }

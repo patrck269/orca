@@ -13,6 +13,7 @@ import type { UpdateNudgeCampaign } from '../nudges/update-nudge-campaign'
 import type { ReleaseFeedPin } from '../releases/release-feed-pin'
 import type { UpdateFeed } from '../releases/update-feed'
 import { isTeamUpdatesDisabled, managesUpdates } from '../releases/updater-release-policy'
+import { supportsSelfUpdate } from '../self-update-support'
 import type { ChosenBuildChecks } from './chosen-build-checks'
 import type { UpdateCheckFailures } from './update-check-failures'
 import type { UpdateCheckResults } from './update-check-results'
@@ -95,7 +96,7 @@ export class UpdateChecks {
     if (!feed.isRoutine && !teamRules.hold(status.pendingInstallVersion(), false)) {
       return false
     }
-    if (!app.isPackaged) {
+    if (!supportsSelfUpdate()) {
       status.send({ state: 'not-available' })
       return false
     }
@@ -170,7 +171,7 @@ export class UpdateChecks {
     ) {
       return
     }
-    if (!app.isPackaged) {
+    if (!supportsSelfUpdate()) {
       status.send({ state: 'not-available', userInitiated: true })
       return
     }

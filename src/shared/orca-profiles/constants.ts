@@ -1,4 +1,8 @@
 import { DEFAULT_APP_FONT_FAMILY } from '../app-lifecycle/appearance/app-font-family'
+import {
+  IS_SIDE_BY_SIDE_BUILD,
+  SIDE_BY_SIDE_FOLDER_NAME
+} from '../app-lifecycle/side-by-side-build'
 import { DEFAULT_EDITOR_AUTO_SAVE_DELAY_MS } from '../editor/saving/editor-auto-save-delay'
 import { DEFAULT_TERMINAL_INACTIVE_PANE_OPACITY } from '../terminal/appearance/terminal-pane-opacity'
 import {
@@ -44,7 +48,9 @@ export const SCHEMA_VERSION = 1
 export function getDefaultWorkspaceDir(homeDir: string): string {
   const separator = homeDir.includes('\\') ? '\\' : '/'
   const trimmedHomeDir = homeDir.replace(/[\\/]+$/, '')
-  return [trimmedHomeDir, 'orca', 'workspaces'].join(separator)
+  // A side-by-side build sweeps leftover worktree folders under its own root only.
+  const folder = IS_SIDE_BY_SIDE_BUILD ? SIDE_BY_SIDE_FOLDER_NAME : 'orca'
+  return [trimmedHomeDir, folder, 'workspaces'].join(separator)
 }
 
 export function getDefaultSettings(homedir: string): GlobalSettings {

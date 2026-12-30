@@ -20,6 +20,8 @@ import {
   inactiveFloatingWorkspaceActionIds,
   omitInactiveFloatingWorkspaceOverrides
 } from '../../shared/settings/floating-workspace-cohort'
+import { IS_SIDE_BY_SIDE_BUILD } from '../../shared/app-lifecycle/side-by-side-build'
+import { orcaUserHome } from '../credentials/orca-user-directory'
 import { resolveStoredKeybindingOverrides } from '../../shared/keybindings/profile-defaults'
 import { maskUnavailableKeybindingOverrides } from '../../shared/keybindings/keybinding-feature-gates'
 
@@ -66,7 +68,9 @@ export class KeybindingService {
   private readonly getFloatingWorkspaceShortcutsActive: () => boolean
 
   constructor(options: KeybindingServiceOptions) {
-    this.configPath = getUserKeybindingsPath(options.homePath)
+    this.configPath = getUserKeybindingsPath(
+      IS_SIDE_BY_SIDE_BUILD ? orcaUserHome() : options.homePath
+    )
     this.platform = options.platform ?? process.platform
     this.getFloatingWorkspaceShortcutsActive =
       options.getFloatingWorkspaceShortcutsActive ?? (() => false)

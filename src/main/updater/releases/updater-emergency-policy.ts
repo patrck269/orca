@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
 import { isPerfPrereleaseAppVersion } from '#shared/app-lifecycle/identity/app-version'
 import { getAppEnvironment } from '#shared/app-lifecycle/app-environment'
+import { IS_SIDE_BY_SIDE_BUILD } from '#shared/app-lifecycle/side-by-side-build'
 import { getVersionChannel } from '#shared/updater/release-channel'
 import {
   readCachedReleaseAssetPolicyAsync,
@@ -64,7 +65,7 @@ export function watchEmergencyUpdateFloor(onChanged: () => void): (governed: boo
   const updater = new ReleaseAssetPolicyLiveUpdater(EMERGENCY_UPDATE_POLICY, {
     userDataPath,
     appVersion,
-    isPackaged: environment.isPackaged(),
+    isPackaged: environment.isPackaged() && !IS_SIDE_BY_SIDE_BUILD,
     fetch: (url, init) => getMainHttpClient().fetch(url, init),
     onFetched: apply
   })

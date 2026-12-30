@@ -10,6 +10,7 @@ import {
   type NativeChatDefaultSettings
 } from '../../agent-launch/choices/structured-native-chat-launch-route'
 import type { GlobalSettings } from '../../settings/global-settings-types'
+import { IS_SIDE_BY_SIDE_BUILD } from '../../app-lifecycle/side-by-side-build'
 import type { TuiAgent } from '../../agent-launch/catalog/tui-agent'
 import {
   haveSameDisabledTuiAgents,
@@ -27,7 +28,7 @@ export type AgentStatusHooksSettings =
 export function isAgentStatusHooksEnabled(
   settings: Partial<Pick<GlobalSettings, 'agentStatusHooksEnabled'>> | null | undefined
 ): boolean {
-  return settings?.agentStatusHooksEnabled !== false
+  return !IS_SIDE_BY_SIDE_BUILD && settings?.agentStatusHooksEnabled !== false
 }
 
 // Why: turning an agent off removes its hooks, so any install that reads only the global switch writes them back.
@@ -35,7 +36,7 @@ export function isAgentStatusHooksEnabledForAgent(
   settings: AgentStatusHooksSettings,
   agent: TuiAgent
 ): boolean {
-  if (!isTuiAgentEnabled(agent, settings?.disabledTuiAgents)) {
+  if (IS_SIDE_BY_SIDE_BUILD || !isTuiAgentEnabled(agent, settings?.disabledTuiAgents)) {
     return false
   }
   const admission = readAgentHookAdmission(settings)

@@ -11,6 +11,7 @@ import {
 import { fetchNudge, shouldApplyNudge } from '../nudges/nudge-campaign'
 import type { UpdateNudgeCampaign } from '../nudges/update-nudge-campaign'
 import { isTeamUpdatesDisabled, type TeamUpdatePolicy } from '../releases/updater-release-policy'
+import { supportsSelfUpdate } from '../self-update-support'
 import type { UpdateCheckResults } from './update-check-results'
 import type { UpdateCheckRun } from './update-check-run'
 import { dailyCheckDelayMs, type UpdateCheckSchedule } from './update-check-schedule'
@@ -38,7 +39,7 @@ export class UpdateCheckMonitors {
 
   private async checkForNudge(): Promise<void> {
     const { settings, status, checks, nudges } = this.updater
-    if (!app.isPackaged) {
+    if (!supportsSelfUpdate()) {
       return
     }
     if (this.nudgeCheckInFlight) {

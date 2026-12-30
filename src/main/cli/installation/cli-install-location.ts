@@ -1,4 +1,5 @@
 import { basename, join } from 'node:path'
+import { IS_SIDE_BY_SIDE_BUILD } from '#shared/app-lifecycle/side-by-side-build'
 import {
   isExecutableFile,
   samePathEntry,
@@ -23,6 +24,10 @@ export class CliInstallLocation {
   ) {}
 
   resolveInstallSpec(): InstallSpec | null {
+    if (IS_SIDE_BY_SIDE_BUILD) {
+      // `orca` on the user's PATH belongs to the installed Orca.
+      return null
+    }
     const commandPath = this.resolveCommandPath()
     if (!commandPath) {
       return null

@@ -62,6 +62,14 @@ const { darkBuildDefines }: { darkBuildDefines: () => Record<string, string> } =
 )('./config/dark-build-switches.cjs')
 const DARK_BUILD_DEFINES = darkBuildDefines()
 
+const {
+  MARKER_FILE_NAME,
+  sideBySideIdentity
+}: { MARKER_FILE_NAME: string; sideBySideIdentity: () => object | null } = createRequire(
+  import.meta.url
+)('./config/side-by-side-build.cjs')
+const IS_SIDE_BY_SIDE = sideBySideIdentity() !== null
+
 // Pin official skill installs to the bundled commit on every channel; main installs, renderer prints the command.
 const ORCA_BUILD_COMMIT_LITERAL = JSON.stringify(resolveBuildSourceCommit())
 
@@ -223,6 +231,12 @@ export const electronViteConfig: UserConfig = {
           createMainCjsEntryShimPlugin(),
           createProcessHostDevRebuildPlugin(),
           createDarkBuildMarkerPlugin(),
+          IS_SIDE_BY_SIDE && {
+            name: 'orca-side-by-side-marker',
+            generateBundle() {
+              this.emitFile({ type: 'asset', fileName: MARKER_FILE_NAME, source: '' })
+            }
+          },
           createSandboxedScriptBundlesPlugin(),
           createMainLocaleSubsetPlugin(),
           createMainEnglishSourceGuardPlugin()
@@ -234,6 +248,7 @@ export const electronViteConfig: UserConfig = {
       ORCA_POSTHOG_WRITE_KEY: ORCA_POSTHOG_WRITE_KEY_LITERAL,
       ORCA_DIAGNOSTICS_TOKEN_URL: ORCA_DIAGNOSTICS_TOKEN_URL_LITERAL,
       ORCA_BUILD_COMMIT: ORCA_BUILD_COMMIT_LITERAL,
+      ORCA_WIN_SIDE_BY_SIDE: JSON.stringify(IS_SIDE_BY_SIDE),
       ...DARK_BUILD_DEFINES
     },
     resolve: {

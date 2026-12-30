@@ -20,6 +20,9 @@ use std::path::{Path, PathBuf};
 use std::process::{exit, Command};
 
 const SERVER_CONFIG_FILENAME: &str = "orca-launcher.cfg";
+/// Set only for a side-by-side build (config/side-by-side-build.cjs).
+const APP_NAME: Option<&str> = option_env!("ORCA_LAUNCHER_APP_NAME");
+const DATA_FOLDER: Option<&str> = option_env!("ORCA_LAUNCHER_DATA_FOLDER");
 
 #[cfg(windows)]
 mod administrator_status;
@@ -52,12 +55,16 @@ fn main() {
         ))
     };
 
-    let electron_path = app_directory.join("Orca.exe");
+    let electron_name = format!("{}.exe", APP_NAME.unwrap_or("Orca"));
+    let electron_path = app_directory.join(&electron_name);
     if !electron_path.is_file() {
         fail(&format!(
-            "Unable to locate Orca.exe next to \"{}\"",
+            "Unable to locate {electron_name} next to \"{}\"",
             resources_directory.display()
         ));
+    }
+    if let Some(folder) = DATA_FOLDER {
+        use_own_data_folder(folder);
     }
 
     let cli_path: PathBuf = resources_directory
@@ -109,6 +116,18 @@ fn main() {
 
     env::set_var("ELECTRON_RUN_AS_NODE", "1");
     run_cli(&electron_path, &cli_path)
+}
+
+/// A terminal of the installed Orca passes that app's data folder; this CLI must reach its own app.
+fn use_own_data_folder(folder: &str) {
+    let Some(app_data) = env::var_os("APPDATA").filter(|v| !v.is_empty()) else {
+        return;
+    };
+    let app_data = PathBuf::from(app_data);
+    let inherited = env::var_os("ORCA_USER_DATA_PATH").unwrap_or_default();
+    if inherited.is_empty() || inherited.eq_ignore_ascii_case(app_data.join("orca")) {
+        env::set_var("ORCA_USER_DATA_PATH", app_data.join(folder));
+    }
 }
 
 fn should_use_electron_only_cli() -> bool {

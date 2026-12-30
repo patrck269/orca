@@ -1,6 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { lstat, mkdir, rm, writeFile } from 'node:fs/promises'
-import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { readNodeFileWithinLimit } from '../../../shared/file-content/node-bounded-file-reader'
 import { renameFileWithWindowsRetryAsync } from '../../../shared/file-write/windows-retry-file-operations'
@@ -12,6 +11,7 @@ import {
 } from '../../../shared/terminal/runtime-policy/terminal-limit-policy'
 import { profileStateAccessMachineIdentity } from '../../persistence/profile-state/access/profile-state-access-identity'
 import { isSafeOwnedDirectory } from '../../../shared/secure-storage/owned-private-directory'
+import { orcaUserHome } from '../../credentials/orca-user-directory'
 import { awaitDaemonValueWithinCallerDeadline } from '../launch/daemon-request-deadline'
 import { DEFAULT_MAX_HOST_TERMINALS, resolveMaxHostTerminals } from './host-terminal-ledger'
 import {
@@ -110,7 +110,7 @@ export class HostTerminalPolicy {
 
   constructor(
     readonly path: string | null = hostTerminalPolicyPath(
-      homedir(),
+      orcaUserHome(),
       profileStateAccessMachineIdentity()
     ),
     env: NodeJS.ProcessEnv = process.env,

@@ -63,6 +63,7 @@ export function compileWindowsRustExecutable({
   binName,
   label,
   fingerprintInputs,
+  variant,
   arch,
   installTarget = false,
   outputPath,
@@ -93,7 +94,7 @@ export function compileWindowsRustExecutable({
       join(repoRoot, 'config/scripts/native-build/windows/windows-rust-executable-build.mjs'),
       ...fingerprintInputs
     ],
-    rustTarget ? `${version}\0${rustTarget}` : version
+    [version, rustTarget, variant].filter(Boolean).join('\0')
   )
 
   mkdirSync(dirname(outputPath), { recursive: true })

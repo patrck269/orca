@@ -12,6 +12,7 @@ import {
   predatesSqliteProfileStorage,
   PROFILE_STATE_LATEST_JSON_ROLLBACK_COMMAND
 } from '#shared/updater/profile-state-build-compatibility'
+import { IS_SIDE_BY_SIDE_BUILD } from '#shared/app-lifecycle/side-by-side-build'
 import { updaterCodedMessage } from '#shared/updater/updater-failure-copy'
 import type { AvailableUpdate } from '../lifecycle/available-update'
 import type { UpdateStatusPublisher } from '../lifecycle/update-status-publisher'
@@ -19,6 +20,7 @@ import { UpdaterCodedError, updaterErrorMessage } from '../lifecycle/updater-cod
 import type { UpdateNudgeCampaign } from '../nudges/update-nudge-campaign'
 import type { UpdateFeed } from '../releases/update-feed'
 import { compareVersions } from '../releases/updater-fallback'
+import { supportsSelfUpdate } from '../self-update-support'
 import {
   ReleaseBuildListCache,
   type ReleaseBuildListOptions
@@ -110,13 +112,13 @@ export class ChosenBuildChecks {
   }
 
   async list(channel: ReleaseChannel, options?: ReleaseBuildListOptions): Promise<ReleaseBuild[]> {
-    return this.releaseBuildCache.list(channel, options)
+    return IS_SIDE_BY_SIDE_BUILD ? [] : this.releaseBuildCache.list(channel, options)
   }
 
   /** Pin any published channel/tag, including deliberate downgrades that keep the daemon protocol. */
   async checkPinnedBuild(channel: ReleaseChannel, tag: string): Promise<void> {
     const { feed, available, check, status, results, nudges } = this.updater
-    if (!app.isPackaged) {
+    if (!supportsSelfUpdate()) {
       status.send({ state: 'not-available', userInitiated: true })
       return
     }

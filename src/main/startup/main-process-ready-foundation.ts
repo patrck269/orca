@@ -12,6 +12,7 @@ import { initializeTeamCapabilities } from '../orca-profiles/cloud-auth/initiali
 import { getCanonicalUserDataPath } from '../persistence/loading-store/user-data-path'
 import { prepareFirstRunEducationState } from './profile-startup/onboarding-settlement'
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
+import { IS_SIDE_BY_SIDE_BUILD } from '../../shared/app-lifecycle/side-by-side-build'
 import { errorMessage } from '../../shared/errors/error-message'
 import { loadWslMoveFenceAndMovedChats } from '../persistence/moving-wsl-projects/desktop-state/wsl-moved-chat-record-startup'
 import { finishJournaledProjectMoves } from './wsl-startup/journaled-project-moves'
@@ -116,7 +117,7 @@ export async function initializeReadyFoundation(): Promise<void> {
     })
   }
   // Managed WSL launchers live outside the bundle; reconcile launcher/bridge compatibility after app updates.
-  if (process.platform === 'win32' && app.isPackaged) {
+  if (process.platform === 'win32' && app.isPackaged && !IS_SIDE_BY_SIDE_BUILD) {
     state.managedWslCliReconciliationStatus = 'pending'
     state.managedWslCliReconciliationReady =
       import('../cli/wsl/wsl-cli-registration-reconciliation')

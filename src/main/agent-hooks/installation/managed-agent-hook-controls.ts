@@ -18,6 +18,7 @@ import {
   isAgentStatusHooksEnabledForAgent
 } from '../../../shared/agent-hook-listener/configuration/agent-status-hooks-setting'
 import { errorMessage } from '../../../shared/errors/error-message'
+import { IS_SIDE_BY_SIDE_BUILD } from '../../../shared/app-lifecycle/side-by-side-build'
 import { probeClaudeHookInstall } from '../../claude/hooks/windows-hook-files'
 import { detectLocalManagedAgentCliPresence } from './local-agent-cli-presence'
 import {
@@ -112,6 +113,9 @@ async function refreshScripts(
   options: RefreshOptions,
   settings: ManagedHookSettings
 ): Promise<void> {
+  if (IS_SIDE_BY_SIDE_BUILD) {
+    return
+  }
   const allowed = options.agents ? new Set(options.agents) : null
   for (const [agent, refresh] of MANAGED_AGENT_HOOK_SCRIPT_REFRESHERS) {
     if (
@@ -139,6 +143,10 @@ async function installHooks(
   settings: ManagedHookSettings,
   options: InstallOptions
 ): Promise<AgentHookInstallStatus[]> {
+  if (IS_SIDE_BY_SIDE_BUILD) {
+    // Agents' own config files hold one Orca hook each: the installed Orca's.
+    return []
+  }
   await refreshScripts(options, settings)
   const disabled = new Set(normalizeDisabledTuiAgents(settings?.disabledTuiAgents))
   const admitted = readAgentHookAdmissionPhase(settings) !== null
@@ -232,6 +240,9 @@ export function removeManagedAgentHooks(
 }
 
 async function removeHooks(options: RemoveOptions): Promise<AgentHookInstallStatus[]> {
+  if (IS_SIDE_BY_SIDE_BUILD) {
+    return []
+  }
   clearManagedAgentHookOutcomes(options.agents)
   const allowed = options.agents ? new Set(options.agents) : null
   const results: AgentHookInstallStatus[] = []
@@ -252,6 +263,9 @@ async function removeHooks(options: RemoveOptions): Promise<AgentHookInstallStat
 export async function removeManagedAgentHooksAsync(
   options: RemoveOptions = {}
 ): Promise<AgentHookInstallStatus[]> {
+  if (IS_SIDE_BY_SIDE_BUILD) {
+    return []
+  }
   const allowed = options.agents ? new Set(options.agents) : null
   return await Promise.all(
     MANAGED_AGENT_HOOK_ASYNC_REMOVERS.filter(

@@ -3,6 +3,7 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join, posix } from 'node:path'
 import { renameFileWithWindowsRetry } from '../../../shared/file-write/windows-retry-file-operations'
+import { IS_SIDE_BY_SIDE_BUILD } from '../../../shared/app-lifecycle/side-by-side-build'
 import { isProcessAlive } from '../endpoint/identity/daemon-process-inspection'
 import {
   ensureOwnedPrivateDir,
@@ -45,7 +46,10 @@ export function defaultHostTerminalLedgerDir(
   uid: number | undefined = process.getuid?.()
 ): string | null {
   if (platform === 'win32') {
-    return join(tmpdir(), 'orca-daemon-host-terminals')
+    return join(
+      tmpdir(),
+      IS_SIDE_BY_SIDE_BUILD ? 'orca-plan-daemon-host-terminals' : 'orca-daemon-host-terminals'
+    )
   }
   // Network-mounted home directories can span hosts; the ledger must stay machine-local.
   return uid === undefined

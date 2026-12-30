@@ -1,4 +1,3 @@
-import { app } from 'electron'
 import { prestageBunAotRuntimeForUpdate } from '../../bun-runtime/bun-aot-runtime-lifecycle'
 import type {
   ChangelogData,
@@ -20,6 +19,7 @@ import { beginMacUpdateDownload } from '../mac-install/updater-mac-install'
 import type { UpdateFeed } from '../releases/update-feed'
 import { isPerfPrereleaseTag } from '../releases/updater-prerelease-feed'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
+import { supportsSelfUpdate } from '../self-update-support'
 import type { AvailableUpdate } from './available-update'
 import { prepareElectronUpdaterProxySession } from './electron-updater-proxy-session'
 import type { TeamUpdateRules } from './team-update-rules'
@@ -248,7 +248,7 @@ export class UpdateDownloads {
   private canDownloadAutomatically(version: string): boolean {
     const { settings, feed, available, quitTimeInstall } = this.updater
     return (
-      app.isPackaged &&
+      supportsSelfUpdate() &&
       settings.isAutomaticDownloadAndInstallEnabled() &&
       quitTimeInstall.isSupported &&
       available.isAutomaticOffer(version) &&

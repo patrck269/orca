@@ -3,6 +3,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   symlinkSync,
@@ -33,7 +34,9 @@ import { _internals as reconciliation } from '../../codex/hooks/reconciliation/c
 
 import {
   applyAgentStatusHooksEnabled,
-  installManagedAgentHooks
+  installManagedAgentHooks,
+  refreshManagedAgentHookScripts,
+  removeManagedAgentHooksAsync
 } from './managed-agent-hook-controls'
 import { clearManagedAgentHookOutcomes } from './managed-agent-hook-status-report'
 
@@ -57,6 +60,13 @@ let activeWorkerPasses = 0
 let failWorkerPasses = 0
 let onWorkerPass: ((request: Parameters<typeof runCodexHookPassRequest>[0]) => void) | undefined
 const mockedHome = vi.hoisted(() => ({ current: '' }))
+const sideBySide = vi.hoisted(() => ({ current: false }))
+
+vi.mock('#shared/app-lifecycle/side-by-side-build', () => ({
+  get IS_SIDE_BY_SIDE_BUILD() {
+    return sideBySide.current
+  }
+}))
 
 vi.mock('node:os', async (importOriginal) => {
   const actual = await importOriginal<typeof NodeOs>()
@@ -158,6 +168,31 @@ describe('managed hook selection', () => {
     }
     testHome = ''
     mockedHome.current = ''
+    sideBySide.current = false
+  })
+
+  it("leaves the installed Orca's hooks alone in a side-by-side build, also on quit", async () => {
+    vi.stubEnv('GROK_HOME', join(testHome, '.grok'))
+    overrides.grok = createFakeBin(join(testHome, 'bin'), 'grok')
+    const settings = { ...allSelected, agentCmdOverrides: overrides }
+    const installed = await installManagedAgentHooks(settings, { agents: ['grok', 'kimi'] })
+    expect(installed.map(({ state }) => state)).toEqual(['installed', 'installed'])
+    const files = () =>
+      Object.fromEntries(
+        readdirSync(testHome, { recursive: true, withFileTypes: true })
+          .filter((entry) => entry.isFile())
+          .map((entry) => join(entry.parentPath, entry.name))
+          .map((path) => [path, readFileSync(path, 'utf8')])
+      )
+    const before = files()
+
+    sideBySide.current = true
+    await refreshManagedAgentHookScripts()
+    await installManagedAgentHooks(settings, { agents: ['cursor', 'grok', 'kimi'] })
+    await applyAgentStatusHooksEnabled(false, settings)
+    // Quitting on Windows runs this one.
+    await removeManagedAgentHooksAsync({ agents: ['grok'] })
+    expect(files()).toEqual(before)
   })
   const admitted: AgentHookConsentGlobalSettings = {
     agentHookAdmission: { version: 3, phase: 'settled', selectedHookIds: ['kimi', 'openclaude'] }

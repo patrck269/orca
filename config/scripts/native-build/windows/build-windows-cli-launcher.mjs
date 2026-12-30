@@ -3,6 +3,7 @@
 import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { compileWindowsRustExecutable } from './windows-rust-executable-build.mjs'
+import sideBySideBuild from '../../../side-by-side-build.cjs'
 
 function readArg(name) {
   const index = process.argv.indexOf(name)
@@ -14,6 +15,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const crateRoot = join(repoRoot, 'native', 'windows-cli-launcher')
   const iconPath = join(repoRoot, 'resources', 'build', 'icon.ico')
   const output = readArg('--output') ?? join(crateRoot, '.build', 'orca.exe')
+  const sideBySide = sideBySideBuild.sideBySideIdentity()
   for (const binName of ['orca', 'orca-administrator-restart']) {
     compileWindowsRustExecutable({
       repoRoot,
@@ -27,13 +29,20 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         iconPath,
         join(repoRoot, 'config/scripts/native-build/windows/build-windows-cli-launcher.mjs')
       ],
+      variant: sideBySide?.packageName,
       arch: readArg('--arch'),
       installTarget: process.argv.includes('--install-target'),
       outputPath: binName === 'orca' ? output : join(dirname(output), `${binName}.exe`),
       buildEnv: (version) => ({
         ORCA_LAUNCHER_VERSION: version,
         ORCA_LAUNCHER_ICON: iconPath,
-        ORCA_LAUNCHER_FILENAME: `${binName}.exe`
+        ORCA_LAUNCHER_FILENAME: `${binName}.exe`,
+        ...(sideBySide
+          ? {
+              ORCA_LAUNCHER_APP_NAME: sideBySide.productName,
+              ORCA_LAUNCHER_DATA_FOLDER: sideBySide.packageName
+            }
+          : {})
       })
     })
   }

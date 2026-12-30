@@ -2,6 +2,10 @@ import { mkdir, unlink, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import type { CliInstallStatus } from '../../shared/cli/cli-install-types'
 import { errorMessage } from '../../shared/errors/error-message'
+import {
+  IS_SIDE_BY_SIDE_BUILD,
+  SIDE_BY_SIDE_APP_NAME
+} from '../../shared/app-lifecycle/side-by-side-build'
 import { CliAppImage } from './appimage/cli-appimage'
 import { CliPathRegistration } from './command-paths/cli-path-registration'
 import { CliCommandInspection } from './installation/cli-command-inspection'
@@ -67,7 +71,9 @@ export class CliInstaller {
         state: 'unsupported',
         currentTarget: null,
         unsupportedReason: 'platform_not_supported',
-        detail: 'CLI registration is not implemented on this platform.'
+        detail: IS_SIDE_BY_SIDE_BUILD
+          ? `The orca command belongs to the installed Orca. Terminals in ${SIDE_BY_SIDE_APP_NAME} already use its own.`
+          : 'CLI registration is not implemented on this platform.'
       }
     }
 

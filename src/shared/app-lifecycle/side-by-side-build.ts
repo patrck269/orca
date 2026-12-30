@@ -7,5 +7,4 @@ export const IS_SIDE_BY_SIDE_BUILD =
   typeof ORCA_WIN_SIDE_BY_SIDE !== 'undefined' && ORCA_WIN_SIDE_BY_SIDE
 
 /** Keep in step with config/side-by-side-build.cjs. */
-export const SIDE_BY_SIDE_APP_NAME = 'Orca Plan'
 export const SIDE_BY_SIDE_FOLDER_NAME = 'orca-plan'

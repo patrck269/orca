@@ -4,10 +4,8 @@ import { once } from 'node:events'
 import { homedir } from 'node:os'
 import { app, ipcMain, shell } from 'electron'
 import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
-import {
-  IS_SIDE_BY_SIDE_BUILD,
-  SIDE_BY_SIDE_APP_NAME
-} from '../../shared/app-lifecycle/side-by-side-build'
+import { SIDE_BY_SIDE_APP_NAME } from '../../shared/app-lifecycle/side-by-side-app-name'
+import { IS_SIDE_BY_SIDE_BUILD } from '../../shared/app-lifecycle/side-by-side-build'
 import { spawnDetachedWithoutInheritance } from '@orca/process-host/isolated-detached-spawn'
 import {
   ORCA_UNINSTALL_STEPS,

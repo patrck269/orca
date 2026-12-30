@@ -2,10 +2,8 @@ import { mkdir, unlink, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import type { CliInstallStatus } from '../../shared/cli/cli-install-types'
 import { errorMessage } from '../../shared/errors/error-message'
-import {
-  IS_SIDE_BY_SIDE_BUILD,
-  SIDE_BY_SIDE_APP_NAME
-} from '../../shared/app-lifecycle/side-by-side-build'
+import { SIDE_BY_SIDE_APP_NAME } from '../../shared/app-lifecycle/side-by-side-app-name'
+import { IS_SIDE_BY_SIDE_BUILD } from '../../shared/app-lifecycle/side-by-side-build'
 import { CliAppImage } from './appimage/cli-appimage'
 import { CliPathRegistration } from './command-paths/cli-path-registration'
 import { CliCommandInspection } from './installation/cli-command-inspection'

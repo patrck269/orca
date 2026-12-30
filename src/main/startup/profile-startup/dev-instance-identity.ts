@@ -1,10 +1,8 @@
 import { createHash } from 'node:crypto'
 import path from 'node:path'
 import type { AppIdentity } from '../../../shared/app-lifecycle/identity/app-identity'
-import {
-  IS_SIDE_BY_SIDE_BUILD,
-  SIDE_BY_SIDE_APP_NAME
-} from '../../../shared/app-lifecycle/side-by-side-build'
+import { SIDE_BY_SIDE_APP_NAME } from '../../../shared/app-lifecycle/side-by-side-app-name'
+import { IS_SIDE_BY_SIDE_BUILD } from '../../../shared/app-lifecycle/side-by-side-build'
 
 const BASE_APP_NAME = IS_SIDE_BY_SIDE_BUILD ? SIDE_BY_SIDE_APP_NAME : 'Orca'
 const BASE_APP_USER_MODEL_ID = 'com.stablyai.orca'
